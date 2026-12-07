@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>x-search-checkpoint</title>
+  {{template "head" .}}
+</head>
+<body>
+  <main>
+    <h1>x-search-checkpoint <span class="version">{{.Version}}</span></h1>
+    {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+    <form class="editor" method="post" action="/conditions">
+      <label>
+        <span>Query</span>
+        <input type="text" name="query" value="{{.Draft}}">
+      </label>
+      <button class="primary" type="submit">Add</button>
+    </form>
+    {{if .Rows}}
+    <ul class="conditions">
+      {{range .Rows}}
+      <li>
+        <form class="editor" method="post" action="/conditions/{{.ID}}">
+          <label>
+            <input type="text" name="query" value="{{.Query}}" aria-label="Query">
+          </label>
+          <button type="submit">Save</button>
+        </form>
+        <p class="checkpoint{{if not .HasCheckpoint}} is-empty{{end}}">{{.Since}}</p>
+        <div class="actions">
+          <form method="post" action="/conditions/{{.ID}}/checkpoint" data-open="{{.SearchURL}}" data-confirm="Open the search and update the checkpoint to the current time?">
+            <button class="primary" type="submit">Open and update</button>
+          </form>
+          <a class="button" href="{{.SearchURL}}" target="_blank" rel="noopener noreferrer">Open</a>
+          <form method="post" action="/conditions/{{.ID}}/checkpoint" data-confirm="Update the checkpoint to the current time?">
+            <button type="submit">Update to now</button>
+          </form>
+          <form method="post" action="/conditions/{{.ID}}/checkpoint/reset" data-confirm="Clear the checkpoint?">
+            <button type="submit">Clear checkpoint</button>
+          </form>
+          <form method="post" action="/conditions/{{.ID}}/delete" data-confirm="Delete this condition?" data-danger>
+            <button class="danger" type="submit">Delete</button>
+          </form>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="empty">No conditions yet.</p>
+    {{end}}
+    <dialog id="confirm">
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel">Cancel</button>
+        <button type="button" id="confirm-accept" class="primary">Confirm</button>
+      </div>
+    </dialog>
+  </main>
+  <script>
+    const dialog = document.querySelector("#confirm");
+    const message = document.querySelector("#confirm-message");
+    const accept = document.querySelector("#confirm-accept");
+    let pending = null;
+
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      const text = form.getAttribute("data-confirm");
+      if (!text || form.dataset.confirmed === "true") {
+        return;
+      }
+      event.preventDefault();
+      pending = form;
+      message.textContent = text;
+      accept.className = form.hasAttribute("data-danger") ? "danger" : "primary";
+      dialog.showModal();
+    });
+
+    document.querySelector("#confirm-cancel").addEventListener("click", () => {
+      pending = null;
+      dialog.close();
+    });
+
+    accept.addEventListener("click", () => {
+      const form = pending;
+      pending = null;
+      dialog.close();
+      if (!form) {
+        return;
+      }
+      const openURL = form.getAttribute("data-open");
+      if (openURL) {
+        // The link is the one rendered for the current checkpoint. The post below moves it to now.
+        window.open(openURL, "_blank", "noopener,noreferrer");
+      }
+      form.dataset.confirmed = "true";
+      form.requestSubmit();
+    });
+
+    dialog.addEventListener("cancel", () => {
+      pending = null;
+    });
+
+    // A click on the backdrop targets the dialog element, and so does a click on its padding.
+    dialog.addEventListener("click", (event) => {
+      const box = dialog.getBoundingClientRect();
+      const inside = event.clientX >= box.left && event.clientX <= box.right
+        && event.clientY >= box.top && event.clientY <= box.bottom;
+      if (inside) {
+        return;
+      }
+      pending = null;
+      dialog.close();
+    });
+  </script>
+</body>
+</html>

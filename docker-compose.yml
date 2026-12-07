@@ -1,0 +1,10 @@
+services:
+  x-search-checkpoint:
+    build: .
+    ports:
+      - "127.0.0.1:8083:8080"
+    volumes:
+      - x-search-checkpoint:/data
+
+volumes:
+  x-search-checkpoint:

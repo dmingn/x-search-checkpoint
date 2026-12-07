@@ -1,0 +1,226 @@
+{{define "head"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --ink: #0f1419;
+    --muted: #536471;
+    --line: #eff3f4;
+    --input: #eff3f4;
+    --hover: #f7f9f9;
+    --accent: #1d9bf0;
+    --accent-hover: #1a8cd8;
+    --accent-ink: #ffffff;
+    --danger: #f4212e;
+    --danger-bg: #f4212e1a;
+    --error: #f4212e;
+    --error-bg: #f4212e1a;
+    --radius: 16px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --surface: #000000;
+      --ink: #e7e9ea;
+      --muted: #71767b;
+      --line: #2f3336;
+      --input: #202327;
+      --hover: #181818;
+      --accent: #1d9bf0;
+      --accent-hover: #1a8cd8;
+      --accent-ink: #ffffff;
+      --danger: #f4212e;
+      --danger-bg: #f4212e24;
+      --error: #f4212e;
+      --error-bg: #f4212e24;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+  }
+
+  main {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 4rem;
+  }
+
+  h1 {
+    margin: 0 0 1.25rem;
+    font-size: 1.35rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  h1 .version {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  .error {
+    margin: 0 0 1rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius);
+    background: var(--error-bg);
+    color: var(--error);
+  }
+
+  .editor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: 1.5rem;
+  }
+
+  .editor label {
+    flex: 1 1 16rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  label span {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background: var(--input);
+    color: var(--ink);
+    font: inherit;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  button,
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.4rem;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  button.primary,
+  .button.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  button.danger {
+    border-color: transparent;
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+
+  button.danger:hover {
+    background: var(--danger-bg);
+  }
+
+  button:hover,
+  .button:hover {
+    background: var(--hover);
+  }
+
+  button.primary:hover,
+  .button.primary:hover {
+    background: var(--accent-hover);
+  }
+
+  button:focus-visible,
+  .button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .conditions {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .conditions li {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .conditions .editor { margin-bottom: 0.75rem; }
+
+  .checkpoint {
+    margin: 0.3rem 0 0;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .checkpoint.is-empty { font-style: italic; }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+  }
+
+  .actions form { margin: 0; }
+
+  dialog {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 1.25rem;
+    max-width: 24rem;
+  }
+
+  dialog::backdrop {
+    background: rgb(91 112 131 / 40%);
+  }
+
+  dialog p { margin: 0 0 1rem; }
+
+  .confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .empty {
+    margin: 0;
+    padding: 1.5rem 1rem;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-align: center;
+  }
+
+</style>
+{{end}}

@@ -1,0 +1,215 @@
+// Package web serves the checkpoint list and its forms.
+package web
+
+import (
+	"embed"
+	"html/template"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/dmingn/x-search-checkpoint/internal/checkpoint"
+	"github.com/dmingn/x-search-checkpoint/internal/searchurl"
+	"github.com/dmingn/x-search-checkpoint/internal/store"
+	"github.com/dmingn/x-search-checkpoint/internal/version"
+)
+
+//go:embed templates/*.html
+var templateFS embed.FS
+
+// JST is fixed so the image does not need tzdata.
+var jst = time.FixedZone("JST", 9*60*60)
+
+const (
+	msgEmptyQuery     = "Enter a query."
+	msgDuplicateQuery = "That query already exists."
+	msgNotFound       = "Condition not found."
+)
+
+type Server struct {
+	store     *store.Store
+	now       func() time.Time
+	templates *template.Template
+}
+
+func NewServer(st *store.Store, now func() time.Time) *Server {
+	if now == nil {
+		now = time.Now
+	}
+	return &Server{
+		store:     st,
+		now:       now,
+		templates: template.Must(template.ParseFS(templateFS, "templates/*.html")),
+	}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", s.index)
+	mux.HandleFunc("POST /conditions", s.create)
+	mux.HandleFunc("POST /conditions/{id}", s.update)
+	mux.HandleFunc("POST /conditions/{id}/delete", s.delete)
+	mux.HandleFunc("POST /conditions/{id}/checkpoint", s.checkpoint)
+	mux.HandleFunc("POST /conditions/{id}/checkpoint/reset", s.reset)
+	return http.NewCrossOriginProtection().Handler(mux)
+}
+
+type indexData struct {
+	Version string
+	Rows    []row
+	Error   string
+	Draft   string
+}
+
+type row struct {
+	ID            string
+	Query         string
+	Since         string
+	HasCheckpoint bool
+	SearchURL     string
+}
+
+func (s *Server) index(w http.ResponseWriter, r *http.Request) {
+	s.renderIndex(w, indexView{Status: http.StatusOK})
+}
+
+func (s *Server) create(w http.ResponseWriter, r *http.Request) {
+	query := r.FormValue("query")
+	id, err := checkpoint.NewID()
+	if err != nil {
+		http.Error(w, "failed to create id", http.StatusInternalServerError)
+		return
+	}
+	err = s.store.Update(func(doc *checkpoint.Document) error {
+		return doc.Add(id, query)
+	})
+	if err != nil {
+		s.renderMutationError(w, err, func(status int, msg string) {
+			s.renderIndex(w, indexView{Status: status, Error: msg, Draft: query})
+		})
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *Server) update(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	query := r.FormValue("query")
+	err := s.store.Update(func(doc *checkpoint.Document) error {
+		return doc.Update(id, query)
+	})
+	if err != nil {
+		s.renderMutationError(w, err, func(status int, msg string) {
+			s.renderIndex(w, indexView{Status: status, Error: msg, EditID: id, EditQuery: query})
+		})
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *Server) delete(w http.ResponseWriter, r *http.Request) {
+	s.mutateAndRedirect(w, r, func(doc *checkpoint.Document) error {
+		return doc.Delete(r.PathValue("id"))
+	})
+}
+
+func (s *Server) checkpoint(w http.ResponseWriter, r *http.Request) {
+	unix := s.now().Unix()
+	s.mutateAndRedirect(w, r, func(doc *checkpoint.Document) error {
+		return doc.SetSince(r.PathValue("id"), unix)
+	})
+}
+
+func (s *Server) reset(w http.ResponseWriter, r *http.Request) {
+	s.mutateAndRedirect(w, r, func(doc *checkpoint.Document) error {
+		return doc.ClearSince(r.PathValue("id"))
+	})
+}
+
+func (s *Server) mutateAndRedirect(w http.ResponseWriter, r *http.Request, fn func(*checkpoint.Document) error) {
+	if err := s.store.Update(fn); err != nil {
+		s.renderMutationError(w, err, nil)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *Server) renderMutationError(w http.ResponseWriter, err error, renderForm func(status int, msg string)) {
+	status, msg, ok := clientMessage(err)
+	if !ok || renderForm == nil {
+		if msg == "" {
+			msg = "failed to update checkpoints"
+		}
+		http.Error(w, msg, status)
+		return
+	}
+	renderForm(status, msg)
+}
+
+func clientMessage(err error) (int, string, bool) {
+	switch {
+	case err == checkpoint.ErrEmptyQuery:
+		return http.StatusBadRequest, msgEmptyQuery, true
+	case err == checkpoint.ErrDuplicateQuery:
+		return http.StatusBadRequest, msgDuplicateQuery, true
+	case err == checkpoint.ErrNotFound:
+		return http.StatusNotFound, msgNotFound, true
+	default:
+		return http.StatusInternalServerError, "", false
+	}
+}
+
+type indexView struct {
+	Status    int
+	Error     string
+	Draft     string
+	EditID    string
+	EditQuery string
+}
+
+func (s *Server) renderIndex(w http.ResponseWriter, view indexView) {
+	doc, err := s.store.Load()
+	if err != nil {
+		http.Error(w, "failed to load checkpoints", http.StatusInternalServerError)
+		return
+	}
+	s.render(w, view.Status, "index.html", indexData{
+		Version: version.String(),
+		Rows:    rows(doc, view.EditID, view.EditQuery),
+		Error:   view.Error,
+		Draft:   view.Draft,
+	})
+}
+
+func (s *Server) render(w http.ResponseWriter, status int, name string, data any) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	if err := s.templates.ExecuteTemplate(w, name, data); err != nil {
+		log.Printf("render %s: %v", name, err)
+	}
+}
+
+func rows(doc checkpoint.Document, editID, editQuery string) []row {
+	out := make([]row, 0, len(doc.Conditions))
+	for _, c := range doc.Conditions {
+		query := c.Query
+		if c.ID == editID {
+			query = editQuery
+		}
+		out = append(out, row{
+			ID:            c.ID,
+			Query:         query,
+			Since:         formatSince(c.SinceTime),
+			HasCheckpoint: c.SinceTime != nil,
+			SearchURL:     searchurl.Build(c.Query, c.SinceTime),
+		})
+	}
+	return out
+}
+
+func formatSince(since *int64) string {
+	if since == nil {
+		return "none"
+	}
+	return time.Unix(*since, 0).In(jst).Format("2006-01-02 15:04:05")
+}

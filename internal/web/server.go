@@ -55,10 +55,12 @@ func (s *Server) Handler() http.Handler {
 }
 
 type indexData struct {
-	Version string
-	Rows    []row
-	Error   string
-	Draft   string
+	Version    string
+	Rows       []row
+	Error      string
+	Draft      string
+	Order      string
+	SortGroups []sortGroup
 }
 
 type row struct {
@@ -70,11 +72,15 @@ type row struct {
 }
 
 func (s *Server) index(w http.ResponseWriter, r *http.Request) {
-	s.renderIndex(w, indexView{Status: http.StatusOK})
+	s.renderIndex(w, indexView{
+		Status: http.StatusOK,
+		Order:  parseOrder(r.URL.Query().Get("sort")),
+	})
 }
 
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	query := r.FormValue("query")
+	order := parseOrder(r.FormValue("sort"))
 	id, err := checkpoint.NewID()
 	if err != nil {
 		http.Error(w, "failed to create id", http.StatusInternalServerError)
@@ -85,26 +91,27 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		s.renderMutationError(w, err, func(status int, msg string) {
-			s.renderIndex(w, indexView{Status: status, Error: msg, Draft: query})
+			s.renderIndex(w, indexView{Status: status, Error: msg, Draft: query, Order: order})
 		})
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, homePath(order), http.StatusSeeOther)
 }
 
 func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	query := r.FormValue("query")
+	order := parseOrder(r.FormValue("sort"))
 	err := s.store.Update(func(doc *checkpoint.Document) error {
 		return doc.Update(id, query)
 	})
 	if err != nil {
 		s.renderMutationError(w, err, func(status int, msg string) {
-			s.renderIndex(w, indexView{Status: status, Error: msg, EditID: id, EditQuery: query})
+			s.renderIndex(w, indexView{Status: status, Error: msg, EditID: id, EditQuery: query, Order: order})
 		})
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, homePath(order), http.StatusSeeOther)
 }
 
 func (s *Server) delete(w http.ResponseWriter, r *http.Request) {
@@ -127,11 +134,12 @@ func (s *Server) reset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) mutateAndRedirect(w http.ResponseWriter, r *http.Request, fn func(*checkpoint.Document) error) {
+	order := parseOrder(r.FormValue("sort"))
 	if err := s.store.Update(fn); err != nil {
 		s.renderMutationError(w, err, nil)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, homePath(order), http.StatusSeeOther)
 }
 
 func (s *Server) renderMutationError(w http.ResponseWriter, err error, renderForm func(status int, msg string)) {
@@ -165,6 +173,7 @@ type indexView struct {
 	Draft     string
 	EditID    string
 	EditQuery string
+	Order     listOrder
 }
 
 func (s *Server) renderIndex(w http.ResponseWriter, view indexView) {
@@ -173,11 +182,17 @@ func (s *Server) renderIndex(w http.ResponseWriter, view indexView) {
 		http.Error(w, "failed to load checkpoints", http.StatusInternalServerError)
 		return
 	}
+	order := view.Order
+	if order == "" {
+		order = orderOldest
+	}
 	s.render(w, view.Status, "index.html", indexData{
-		Version: version.String(),
-		Rows:    rows(doc, view.EditID, view.EditQuery),
-		Error:   view.Error,
-		Draft:   view.Draft,
+		Version:    version.String(),
+		Rows:       rows(arrange(doc.Conditions, order), view.EditID, view.EditQuery),
+		Error:      view.Error,
+		Draft:      view.Draft,
+		Order:      string(order),
+		SortGroups: sortGroups(order),
 	})
 }
 
@@ -189,9 +204,9 @@ func (s *Server) render(w http.ResponseWriter, status int, name string, data any
 	}
 }
 
-func rows(doc checkpoint.Document, editID, editQuery string) []row {
-	out := make([]row, 0, len(doc.Conditions))
-	for _, c := range doc.Conditions {
+func rows(conditions []checkpoint.Condition, editID, editQuery string) []row {
+	out := make([]row, 0, len(conditions))
+	for _, c := range conditions {
 		query := c.Query
 		if c.ID == editID {
 			query = editQuery

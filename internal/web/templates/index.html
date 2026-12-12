@@ -9,17 +9,33 @@
     <h1>x-search-checkpoint <span class="version">{{.Version}}</span></h1>
     {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
     <form class="editor" method="post" action="/conditions">
+      {{template "sortInput" .Order}}
       <label>
         <span>Query</span>
         <input type="text" name="query" value="{{.Draft}}">
       </label>
       <button class="primary" type="submit">Add</button>
     </form>
+    <form class="sort" method="get" action="/">
+      <label>
+        <span>Sort</span>
+        <select name="sort">
+          {{range .SortGroups}}
+          <optgroup label="{{.Label}}">
+            {{range .Options}}
+            <option value="{{.Value}}"{{if .Current}} selected{{end}}>{{.Label}}</option>
+            {{end}}
+          </optgroup>
+          {{end}}
+        </select>
+      </label>
+    </form>
     {{if .Rows}}
     <ul class="conditions">
       {{range .Rows}}
       <li>
         <form class="editor" method="post" action="/conditions/{{.ID}}">
+          {{template "sortInput" $.Order}}
           <label>
             <input type="text" name="query" value="{{.Query}}" aria-label="Query">
           </label>
@@ -28,16 +44,20 @@
         <p class="checkpoint{{if not .HasCheckpoint}} is-empty{{end}}">{{.Since}}</p>
         <div class="actions">
           <form method="post" action="/conditions/{{.ID}}/checkpoint" data-open="{{.SearchURL}}" data-confirm="Open the search and update the checkpoint to the current time?">
+            {{template "sortInput" $.Order}}
             <button class="primary" type="submit">Open and update</button>
           </form>
           <a class="button" href="{{.SearchURL}}" target="_blank" rel="noopener noreferrer">Open</a>
           <form method="post" action="/conditions/{{.ID}}/checkpoint" data-confirm="Update the checkpoint to the current time?">
+            {{template "sortInput" $.Order}}
             <button type="submit">Update to now</button>
           </form>
           <form method="post" action="/conditions/{{.ID}}/checkpoint/reset" data-confirm="Clear the checkpoint?">
+            {{template "sortInput" $.Order}}
             <button type="submit">Clear checkpoint</button>
           </form>
           <form method="post" action="/conditions/{{.ID}}/delete" data-confirm="Delete this condition?" data-danger>
+            {{template "sortInput" $.Order}}
             <button class="danger" type="submit">Delete</button>
           </form>
         </div>
@@ -60,6 +80,10 @@
     const message = document.querySelector("#confirm-message");
     const accept = document.querySelector("#confirm-accept");
     let pending = null;
+
+    document.querySelector(".sort select").addEventListener("change", (event) => {
+      event.target.form.requestSubmit();
+    });
 
     document.addEventListener("submit", (event) => {
       const form = event.target;
@@ -113,3 +137,4 @@
   </script>
 </body>
 </html>
+{{define "sortInput"}}<input type="hidden" name="sort" value="{{.}}">{{end}}

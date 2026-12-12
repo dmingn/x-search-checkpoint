@@ -7,6 +7,13 @@
 <body>
   <main>
     <h1>x-search-checkpoint <span class="version">{{.Version}}</span></h1>
+    <div class="install" id="install" hidden>
+      <p>Install this app?</p>
+      <div class="install-actions">
+        <button type="button" id="install-accept" class="primary">Install</button>
+        <button type="button" id="install-dismiss">Not now</button>
+      </div>
+    </div>
     {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
     <form class="editor" method="post" action="/conditions">
       {{template "sortInput" .Order}}
@@ -133,6 +140,45 @@
       }
       pending = null;
       dialog.close();
+    });
+  </script>
+  <script>
+    const install = document.querySelector("#install");
+    const installDismissed = "install-dismissed";
+    let installPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      if (sessionStorage.getItem(installDismissed)) {
+        return;
+      }
+      installPrompt = event;
+      install.hidden = false;
+    });
+
+    document.querySelector("#install-accept").addEventListener("click", async () => {
+      if (!installPrompt) {
+        return;
+      }
+      const deferred = installPrompt;
+      installPrompt = null;
+      install.hidden = true;
+      // prompt() has to run in this click turn. An await before it drops the gesture.
+      deferred.prompt();
+      await deferred.userChoice;
+    });
+
+    document.querySelector("#install-dismiss").addEventListener("click", () => {
+      // Sort reloads the page, so a dismissal has to outlive this document.
+      sessionStorage.setItem(installDismissed, "1");
+      installPrompt = null;
+      install.hidden = true;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      sessionStorage.removeItem(installDismissed);
+      installPrompt = null;
+      install.hidden = true;
     });
   </script>
 </body>

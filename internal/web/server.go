@@ -45,6 +45,7 @@ func NewServer(st *store.Store, now func() time.Time) *Server {
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	registerStatic(mux)
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.HandleFunc("POST /conditions", s.create)
 	mux.HandleFunc("POST /conditions/{id}", s.update)

@@ -1,6 +1,8 @@
 {{define "head"}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{{/* Chrome fetches the manifest without credentials, so basic auth would answer 401. */}}
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <style>
   :root {
     color-scheme: light dark;
@@ -242,6 +244,31 @@
     border-radius: var(--radius);
     color: var(--muted);
     text-align: center;
+  }
+
+  .install {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .install[hidden] {
+    display: none;
+  }
+
+  .install p {
+    margin: 0;
+  }
+
+  .install-actions {
+    display: flex;
+    gap: 0.5rem;
   }
 
 </style>

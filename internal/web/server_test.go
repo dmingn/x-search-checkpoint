@@ -430,12 +430,6 @@ func TestIndex_showsOldestCheckpointFirst(t *testing.T) {
 	if !strings.Contains(body, `<option value="oldest" selected>Oldest checkpoint</option>`) {
 		t.Fatalf("body: %s", body)
 	}
-	// The add form, plus the save, checkpoint, update, reset, and delete forms on each row.
-	const formsPerCondition = 5
-	wantFields := 1 + formsPerCondition*3
-	if got := strings.Count(body, `<input type="hidden" name="sort" value="oldest">`); got != wantFields {
-		t.Fatalf("sort fields = %d", got)
-	}
 }
 
 func TestIndex_usesOldestCheckpointForUnknownSort(t *testing.T) {

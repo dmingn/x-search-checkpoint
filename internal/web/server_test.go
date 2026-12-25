@@ -157,6 +157,29 @@ func TestIndex_confirmsDestructiveActions(t *testing.T) {
 	if strings.Contains(body, "confirm(") || !strings.Contains(body, "<dialog") {
 		t.Fatalf("confirmation is not in the page: %s", body)
 	}
+	if strings.Contains(body, "Restore the previous checkpoint?") || strings.Contains(body, ">Restore previous<") {
+		t.Fatalf("restore shown without previous: %s", body)
+	}
+}
+
+func TestIndex_confirmsRestorePrevious(t *testing.T) {
+	// Arrange
+	srv, st := newServerWithStore(t)
+	since := int64(100)
+	seed(t, st, "a", "from:alice", &since)
+	postForm(t, srv, "/conditions/a/checkpoint", nil)
+
+	// Act
+	res, err := srv.Client().Get(srv.URL + "/")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	body := readBody(t, res)
+
+	// Assert
+	if !strings.Contains(body, "Restore the previous checkpoint?") {
+		t.Fatalf("missing confirm: %s", body)
+	}
 }
 
 func TestIndex_openAndUpdateUsesCurrentSearch(t *testing.T) {
@@ -250,6 +273,124 @@ func TestCheckpoint_usesInjectedTime(t *testing.T) {
 	want := "since_time%3A" + strconv.FormatInt(fixedNow.Unix(), 10)
 	if !strings.Contains(body, want) {
 		t.Fatalf("link missing %s: %s", want, body)
+	}
+}
+
+func TestCheckpoint_hidesRestoreAfterFirstUpdate(t *testing.T) {
+	// Arrange
+	srv, st := newServerWithStore(t)
+	seed(t, st, "a", "from:alice", nil)
+
+	// Act
+	res := postForm(t, srv, "/conditions/a/checkpoint", nil)
+	body := readBody(t, res)
+
+	// Assert
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	if strings.Contains(body, ">Restore previous<") {
+		t.Fatalf("restore shown after first update: %s", body)
+	}
+}
+
+func TestCheckpoint_offersRestorePrevious(t *testing.T) {
+	// Arrange
+	srv, st := newServerWithStore(t)
+	since := int64(100)
+	seed(t, st, "a", "from:alice", &since)
+
+	// Act
+	res := postForm(t, srv, "/conditions/a/checkpoint", nil)
+	body := readBody(t, res)
+
+	// Assert
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	want := `action="/conditions/a/checkpoint/restore" data-confirm="Restore the previous checkpoint?"`
+	if !strings.Contains(body, want) || !strings.Contains(body, ">Restore previous<") {
+		t.Fatalf("body: %s", body)
+	}
+}
+
+func TestRestore_returnsToPreviousCheckpoint(t *testing.T) {
+	// Arrange
+	srv, st := newServerWithStore(t)
+	since := int64(100)
+	seed(t, st, "a", "from:alice", &since)
+	postForm(t, srv, "/conditions/a/checkpoint", nil)
+
+	// Act
+	res := postForm(t, srv, "/conditions/a/checkpoint/restore", nil)
+	body := readBody(t, res)
+
+	// Assert
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	if !strings.Contains(body, "since_time%3A100") {
+		t.Fatalf("previous checkpoint missing: %s", body)
+	}
+	if strings.Contains(body, "since_time%3A"+strconv.FormatInt(fixedNow.Unix(), 10)) {
+		t.Fatalf("current checkpoint kept: %s", body)
+	}
+}
+
+func TestRestore_returnsAfterClear(t *testing.T) {
+	// Arrange
+	srv, st := newServerWithStore(t)
+	since := int64(100)
+	seed(t, st, "a", "from:alice", &since)
+	postForm(t, srv, "/conditions/a/checkpoint/reset", nil)
+
+	// Act
+	res := postForm(t, srv, "/conditions/a/checkpoint/restore", nil)
+	body := readBody(t, res)
+
+	// Assert
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	if !strings.Contains(body, "since_time%3A100") {
+		t.Fatalf("previous checkpoint missing: %s", body)
+	}
+}
+
+func TestRestore_rejectsAfterFirstUpdate(t *testing.T) {
+	// Arrange
+	srv, st := newServerWithStore(t)
+	seed(t, st, "a", "from:alice", nil)
+	postForm(t, srv, "/conditions/a/checkpoint", nil)
+
+	// Act
+	res := postForm(t, srv, "/conditions/a/checkpoint/restore", nil)
+	body := readBody(t, res)
+
+	// Assert
+	if res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	if !strings.Contains(body, msgNoPrevious) {
+		t.Fatalf("body: %s", body)
+	}
+}
+
+func TestRestore_rejectsMissingPrevious(t *testing.T) {
+	// Arrange
+	srv, st := newServerWithStore(t)
+	seed(t, st, "a", "from:alice", nil)
+
+	// Act
+	res := postForm(t, srv, "/conditions/a/checkpoint/restore", nil)
+	body := readBody(t, res)
+
+	// Assert
+	if res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	if !strings.Contains(body, msgNoPrevious) {
+		t.Fatalf("body: %s", body)
 	}
 }
 
@@ -397,7 +538,15 @@ func seed(t *testing.T, st *store.Store, id, query string, since *int64) {
 		if since == nil {
 			return nil
 		}
-		return doc.SetSince(id, *since)
+		for i := range doc.Conditions {
+			if doc.Conditions[i].ID != id {
+				continue
+			}
+			v := *since
+			doc.Conditions[i].SinceTime = &v
+			return nil
+		}
+		return checkpoint.ErrNotFound
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)

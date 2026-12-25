@@ -27,8 +27,8 @@ type Condition struct {
 	PreviousSinceTime *int64 `json:"previous_since_time,omitempty"`
 }
 
-// Document is the JSON file. Version stays at Version so a newer file is not
-// rewritten without fields this process does not know.
+// Document is the saved checkpoint set. Version stays at Version so a newer
+// document is not rewritten without fields this process does not know.
 type Document struct {
 	Version    int         `json:"version"`
 	Conditions []Condition `json:"conditions"`

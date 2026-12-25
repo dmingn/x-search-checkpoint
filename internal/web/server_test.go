@@ -517,7 +517,11 @@ func newServer(t *testing.T) *httptest.Server {
 
 func newServerWithStore(t *testing.T) (*httptest.Server, *store.Store) {
 	t.Helper()
-	st := store.New(filepath.Join(t.TempDir(), "checkpoints.json"))
+	st, err := store.Open(filepath.Join(t.TempDir(), "checkpoints.db"), "")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
 	srv := httptest.NewServer(NewServer(st, func() time.Time { return fixedNow }).Handler())
 	t.Cleanup(srv.Close)
 	return srv, st

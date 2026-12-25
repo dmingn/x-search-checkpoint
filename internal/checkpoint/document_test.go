@@ -163,3 +163,241 @@ func TestClearSince_removesCheckpoint(t *testing.T) {
 		t.Fatalf("since = %d", *got.SinceTime)
 	}
 }
+
+func TestSetSince_omitsPreviousAfterEmptyCheckpoint(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.SetSince("a", 100)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, getErr := doc.Get("a")
+	if getErr != nil {
+		t.Fatalf("unexpected error: %v", getErr)
+	}
+	if got.SinceTime == nil || *got.SinceTime != 100 {
+		t.Fatalf("since = %v", got.SinceTime)
+	}
+	if got.PreviousSinceTime != nil {
+		t.Fatalf("previous = %d", *got.PreviousSinceTime)
+	}
+}
+
+func TestSetSince_replacesPreviousWithCurrent(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 100); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.SetSince("a", 200)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, getErr := doc.Get("a")
+	if getErr != nil {
+		t.Fatalf("unexpected error: %v", getErr)
+	}
+	if got.SinceTime == nil || *got.SinceTime != 200 {
+		t.Fatalf("since = %v", got.SinceTime)
+	}
+	if got.PreviousSinceTime == nil || *got.PreviousSinceTime != 100 {
+		t.Fatalf("previous = %v", got.PreviousSinceTime)
+	}
+}
+
+func TestSetSince_keepsPreviousWhenUnchanged(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 100); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 200); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.SetSince("a", 200)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, getErr := doc.Get("a")
+	if getErr != nil {
+		t.Fatalf("unexpected error: %v", getErr)
+	}
+	if got.PreviousSinceTime == nil || *got.PreviousSinceTime != 100 {
+		t.Fatalf("previous = %v", got.PreviousSinceTime)
+	}
+}
+
+func TestClearSince_keepsPreviousCheckpoint(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 100); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.ClearSince("a")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, getErr := doc.Get("a")
+	if getErr != nil {
+		t.Fatalf("unexpected error: %v", getErr)
+	}
+	if got.PreviousSinceTime == nil || *got.PreviousSinceTime != 100 {
+		t.Fatalf("previous = %v", got.PreviousSinceTime)
+	}
+}
+
+func TestUpdate_keepsPreviousCheckpoint(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 100); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 200); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.Update("a", "from:bob")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, getErr := doc.Get("a")
+	if getErr != nil {
+		t.Fatalf("unexpected error: %v", getErr)
+	}
+	if got.PreviousSinceTime == nil || *got.PreviousSinceTime != 100 {
+		t.Fatalf("previous = %v", got.PreviousSinceTime)
+	}
+}
+
+func TestRestorePrevious_returnsToPreviousCheckpoint(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 100); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 200); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.RestorePrevious("a")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, getErr := doc.Get("a")
+	if getErr != nil {
+		t.Fatalf("unexpected error: %v", getErr)
+	}
+	if got.SinceTime == nil || *got.SinceTime != 100 {
+		t.Fatalf("since = %v", got.SinceTime)
+	}
+	if got.PreviousSinceTime == nil || *got.PreviousSinceTime != 200 {
+		t.Fatalf("previous = %v", got.PreviousSinceTime)
+	}
+}
+
+func TestRestorePrevious_returnsAfterClear(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 100); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.ClearSince("a"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.RestorePrevious("a")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, getErr := doc.Get("a")
+	if getErr != nil {
+		t.Fatalf("unexpected error: %v", getErr)
+	}
+	if got.SinceTime == nil || *got.SinceTime != 100 {
+		t.Fatalf("since = %v", got.SinceTime)
+	}
+	if got.PreviousSinceTime != nil {
+		t.Fatalf("previous = %d", *got.PreviousSinceTime)
+	}
+}
+
+func TestRestorePrevious_rejectsAfterFirstUpdate(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if err := doc.SetSince("a", 100); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.RestorePrevious("a")
+
+	// Assert
+	if err != ErrNoPrevious {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestRestorePrevious_rejectsMissingPrevious(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+	if err := doc.Add("a", "from:alice"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := doc.RestorePrevious("a")
+
+	// Assert
+	if err != ErrNoPrevious {
+		t.Fatalf("got %v", err)
+	}
+}

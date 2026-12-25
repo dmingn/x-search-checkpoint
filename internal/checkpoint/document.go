@@ -14,15 +14,17 @@ var (
 	ErrEmptyQuery         = errors.New("query is empty")
 	ErrDuplicateQuery     = errors.New("query already exists")
 	ErrNotFound           = errors.New("condition not found")
+	ErrNoPrevious         = errors.New("no previous checkpoint")
 	ErrUnsupportedVersion = errors.New("unsupported document version")
 )
 
 // Condition is one saved search. SinceTime is nil when the condition has no
 // checkpoint. Zero is a valid Unix time, so absence cannot be the zero value.
 type Condition struct {
-	ID        string `json:"id"`
-	Query     string `json:"query"`
-	SinceTime *int64 `json:"since_time,omitempty"`
+	ID                string `json:"id"`
+	Query             string `json:"query"`
+	SinceTime         *int64 `json:"since_time,omitempty"`
+	PreviousSinceTime *int64 `json:"previous_since_time,omitempty"`
 }
 
 // Document is the JSON file. Version stays at Version so a newer file is not
@@ -84,7 +86,8 @@ func (d *Document) SetSince(id string, unix int64) error {
 	if err != nil {
 		return err
 	}
-	c.SinceTime = &unix
+	next := unix
+	c.replaceSince(&next)
 	return nil
 }
 
@@ -93,7 +96,21 @@ func (d *Document) ClearSince(id string) error {
 	if err != nil {
 		return err
 	}
-	c.SinceTime = nil
+	c.replaceSince(nil)
+	return nil
+}
+
+func (d *Document) RestorePrevious(id string) error {
+	c, err := d.find(id)
+	if err != nil {
+		return err
+	}
+	if c.PreviousSinceTime == nil {
+		return ErrNoPrevious
+	}
+	current := copySince(c.SinceTime)
+	c.SinceTime = copySince(c.PreviousSinceTime)
+	c.PreviousSinceTime = current
 	return nil
 }
 
@@ -103,10 +120,8 @@ func (d *Document) Get(id string) (Condition, error) {
 		return Condition{}, err
 	}
 	copied := *c
-	if c.SinceTime != nil {
-		v := *c.SinceTime
-		copied.SinceTime = &v
-	}
+	copied.SinceTime = copySince(c.SinceTime)
+	copied.PreviousSinceTime = copySince(c.PreviousSinceTime)
 	return copied, nil
 }
 
@@ -126,6 +141,29 @@ func (d *Document) queryTaken(query, exceptID string) bool {
 		}
 	}
 	return false
+}
+
+func (c *Condition) replaceSince(next *int64) {
+	if sameSince(c.SinceTime, next) {
+		return
+	}
+	c.PreviousSinceTime = copySince(c.SinceTime)
+	c.SinceTime = copySince(next)
+}
+
+func sameSince(left, right *int64) bool {
+	if left == nil || right == nil {
+		return left == nil && right == nil
+	}
+	return *left == *right
+}
+
+func copySince(since *int64) *int64 {
+	if since == nil {
+		return nil
+	}
+	v := *since
+	return &v
 }
 
 func normalizeQuery(query string) (string, error) {

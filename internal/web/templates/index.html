@@ -63,6 +63,12 @@
             {{template "sortInput" $.Order}}
             <button type="submit">Clear checkpoint</button>
           </form>
+          {{if .HasPrevious}}
+          <form method="post" action="/conditions/{{.ID}}/checkpoint/restore" data-confirm="Restore the previous checkpoint?">
+            {{template "sortInput" $.Order}}
+            <button type="submit">Restore previous</button>
+          </form>
+          {{end}}
           <form method="post" action="/conditions/{{.ID}}/delete" data-confirm="Delete this condition?" data-danger>
             {{template "sortInput" $.Order}}
             <button class="danger" type="submit">Delete</button>

@@ -24,6 +24,7 @@ const (
 	msgEmptyQuery     = "Enter a query."
 	msgDuplicateQuery = "That query already exists."
 	msgNotFound       = "Condition not found."
+	msgNoPrevious     = "There is no previous checkpoint."
 )
 
 type Server struct {
@@ -52,6 +53,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /conditions/{id}/delete", s.delete)
 	mux.HandleFunc("POST /conditions/{id}/checkpoint", s.checkpoint)
 	mux.HandleFunc("POST /conditions/{id}/checkpoint/reset", s.reset)
+	mux.HandleFunc("POST /conditions/{id}/checkpoint/restore", s.restore)
 	return http.NewCrossOriginProtection().Handler(mux)
 }
 
@@ -69,6 +71,7 @@ type row struct {
 	Query         string
 	Since         string
 	HasCheckpoint bool
+	HasPrevious   bool
 	SearchURL     string
 }
 
@@ -134,6 +137,12 @@ func (s *Server) reset(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) restore(w http.ResponseWriter, r *http.Request) {
+	s.mutateAndRedirect(w, r, func(doc *checkpoint.Document) error {
+		return doc.RestorePrevious(r.PathValue("id"))
+	})
+}
+
 func (s *Server) mutateAndRedirect(w http.ResponseWriter, r *http.Request, fn func(*checkpoint.Document) error) {
 	order := parseOrder(r.FormValue("sort"))
 	if err := s.store.Update(fn); err != nil {
@@ -163,6 +172,8 @@ func clientMessage(err error) (int, string, bool) {
 		return http.StatusBadRequest, msgDuplicateQuery, true
 	case err == checkpoint.ErrNotFound:
 		return http.StatusNotFound, msgNotFound, true
+	case err == checkpoint.ErrNoPrevious:
+		return http.StatusBadRequest, msgNoPrevious, true
 	default:
 		return http.StatusInternalServerError, "", false
 	}
@@ -217,6 +228,7 @@ func rows(conditions []checkpoint.Condition, editID, editQuery string) []row {
 			Query:         query,
 			Since:         formatSince(c.SinceTime),
 			HasCheckpoint: c.SinceTime != nil,
+			HasPrevious:   c.PreviousSinceTime != nil,
 			SearchURL:     searchurl.Build(c.Query, c.SinceTime),
 		})
 	}

@@ -63,6 +63,96 @@ func TestLoad_rejectsUnsupportedVersion(t *testing.T) {
 	}
 }
 
+func TestLoad_readsCheckpointWithoutPrevious(t *testing.T) {
+	// Arrange
+	path := filepath.Join(t.TempDir(), "checkpoints.json")
+	original := []byte(`{"version":1,"conditions":[{"id":"a","query":"from:alice","since_time":100}]}`)
+	if err := os.WriteFile(path, original, 0o644); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	st := New(path)
+
+	// Act
+	doc, err := st.Load()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(doc.Conditions) != 1 || doc.Conditions[0].SinceTime == nil || *doc.Conditions[0].SinceTime != 100 {
+		t.Fatalf("got %+v", doc.Conditions)
+	}
+	if doc.Conditions[0].PreviousSinceTime != nil {
+		t.Fatalf("previous = %d", *doc.Conditions[0].PreviousSinceTime)
+	}
+}
+
+func TestUpdate_recordsPreviousOnExistingCheckpoint(t *testing.T) {
+	// Arrange
+	path := filepath.Join(t.TempDir(), "checkpoints.json")
+	if err := os.WriteFile(path, []byte(`{"version":1,"conditions":[{"id":"a","query":"from:alice","since_time":100}]}`), 0o644); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	st := New(path)
+
+	// Act
+	err := st.Update(func(doc *checkpoint.Document) error {
+		return doc.SetSince("a", 200)
+	})
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	doc, loadErr := st.Load()
+	if loadErr != nil {
+		t.Fatalf("unexpected error: %v", loadErr)
+	}
+	got := doc.Conditions[0]
+	if got.SinceTime == nil || *got.SinceTime != 200 {
+		t.Fatalf("since = %v", got.SinceTime)
+	}
+	if got.PreviousSinceTime == nil || *got.PreviousSinceTime != 100 {
+		t.Fatalf("previous = %v", got.PreviousSinceTime)
+	}
+}
+
+func TestUpdate_omitsPreviousAfterFirstCheckpoint(t *testing.T) {
+	// Arrange
+	path := filepath.Join(t.TempDir(), "checkpoints.json")
+	st := New(path)
+	if err := st.Update(func(doc *checkpoint.Document) error {
+		return doc.Add("a", "from:alice")
+	}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Act
+	err := st.Update(func(doc *checkpoint.Document) error {
+		return doc.SetSince("a", 100)
+	})
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	doc, loadErr := st.Load()
+	if loadErr != nil {
+		t.Fatalf("unexpected error: %v", loadErr)
+	}
+	got := doc.Conditions[0]
+	if got.PreviousSinceTime != nil {
+		t.Fatalf("previous = %d", *got.PreviousSinceTime)
+	}
+	data, readErr := os.ReadFile(path)
+	if readErr != nil {
+		t.Fatalf("unexpected error: %v", readErr)
+	}
+	if strings.Contains(string(data), "previous_since_time") {
+		t.Fatalf("file contains previous_since_time: %s", data)
+	}
+}
+
 func TestUpdate_roundTripsConditionWithoutCheckpoint(t *testing.T) {
 	// Arrange
 	dir := t.TempDir()

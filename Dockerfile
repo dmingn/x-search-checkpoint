@@ -1,4 +1,4 @@
-FROM golang:1.27-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 
 WORKDIR /src
 
@@ -6,8 +6,10 @@ COPY go.mod ./
 COPY cmd ./cmd
 COPY internal ./internal
 
+ARG TARGETOS
+ARG TARGETARCH
 ARG VERSION=devel
-RUN CGO_ENABLED=0 go build -trimpath \
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
     -ldflags="-s -w -X github.com/dmingn/x-search-checkpoint/internal/version.version=${VERSION}" \
     -o /out/x-search-checkpoint ./cmd/x-search-checkpoint \
     && mkdir -p /out/data \

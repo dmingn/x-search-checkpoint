@@ -22,6 +22,86 @@ func TestAdd_trimsQuery(t *testing.T) {
 	}
 }
 
+func TestAdd_replacesNewlinesWithSpaces(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+
+	// Act
+	err := doc.Add("a", "from:alice\nlang:ja")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, err := doc.Get("a")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Query != "from:alice lang:ja" {
+		t.Fatalf("query = %q", got.Query)
+	}
+}
+
+func TestAdd_replacesCRLFWithOneSpace(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+
+	// Act
+	err := doc.Add("a", "from:alice\r\nlang:ja")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, err := doc.Get("a")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Query != "from:alice lang:ja" {
+		t.Fatalf("query = %q", got.Query)
+	}
+}
+
+func TestAdd_replacesCRWithSpace(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+
+	// Act
+	err := doc.Add("a", "from:alice\rlang:ja")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, err := doc.Get("a")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Query != "from:alice lang:ja" {
+		t.Fatalf("query = %q", got.Query)
+	}
+}
+
+func TestAdd_trimsSurroundingNewlines(t *testing.T) {
+	// Arrange
+	doc := Document{Version: Version}
+
+	// Act
+	err := doc.Add("a", "\nfrom:alice\n")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	got, err := doc.Get("a")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Query != "from:alice" {
+		t.Fatalf("query = %q", got.Query)
+	}
+}
+
 func TestAdd_rejectsEmptyQuery(t *testing.T) {
 	// Arrange
 	doc := Document{Version: Version}

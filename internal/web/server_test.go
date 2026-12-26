@@ -126,7 +126,7 @@ func TestCreate_escapesQuery(t *testing.T) {
 	body := readBody(t, res)
 
 	// Assert
-	if !strings.Contains(body, `value="&lt;script&gt;"`) || strings.Contains(body, `value="<script>"`) {
+	if !strings.Contains(body, `>&lt;script&gt;</textarea>`) || strings.Contains(body, `><script></textarea>`) {
 		t.Fatalf("body: %s", body)
 	}
 }

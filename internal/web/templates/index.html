@@ -57,7 +57,7 @@
         <form class="editor" method="post" action="/conditions/{{.ID}}">
           {{template "sortInput" $.Order}}
           <label>
-            <input type="text" name="query" value="{{.Query}}" aria-label="Query">
+            <textarea name="query" rows="1" aria-label="Query">{{.Query}}</textarea>
           </label>
           <button type="submit">Save</button>
         </form>
@@ -122,6 +122,31 @@
 
     document.querySelector(".sort select").addEventListener("change", (event) => {
       event.target.form.requestSubmit();
+    });
+
+    document.querySelectorAll(".conditions textarea").forEach((field) => {
+      field.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.isComposing) {
+          return;
+        }
+        // Queries stay one line. Enter saves, matching the previous text input.
+        event.preventDefault();
+        field.form.requestSubmit();
+      });
+
+      field.addEventListener("paste", (event) => {
+        const text = event.clipboardData.getData("text");
+        if (!/[\r\n]/.test(text)) {
+          return;
+        }
+        event.preventDefault();
+        const inserted = text.replace(/\r\n|\n|\r/g, " ");
+        const start = field.selectionStart;
+        const end = field.selectionEnd;
+        field.value = field.value.slice(0, start) + inserted + field.value.slice(end);
+        const cursor = start + inserted.length;
+        field.setSelectionRange(cursor, cursor);
+      });
     });
 
     const menuButton = document.querySelector("#menu-button");

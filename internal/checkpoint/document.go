@@ -167,7 +167,10 @@ func copySince(since *int64) *int64 {
 }
 
 func normalizeQuery(query string) (string, error) {
-	q := strings.TrimSpace(query)
+	q := strings.ReplaceAll(query, "\r\n", " ")
+	q = strings.ReplaceAll(q, "\n", " ")
+	q = strings.ReplaceAll(q, "\r", " ")
+	q = strings.TrimSpace(q)
 	if q == "" {
 		return "", ErrEmptyQuery
 	}

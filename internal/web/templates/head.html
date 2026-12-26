@@ -59,8 +59,16 @@
     padding: 2.5rem 1.25rem 4rem;
   }
 
-  h1 {
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     margin: 0 0 1.25rem;
+  }
+
+  h1 {
+    margin: 0;
     font-size: 1.35rem;
     font-weight: 650;
     letter-spacing: -0.02em;
@@ -283,6 +291,101 @@
   .install-actions {
     display: flex;
     gap: 0.5rem;
+  }
+
+  .menu {
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  #menu-button {
+    width: 2.4rem;
+    padding: 0;
+  }
+
+  #menu-button svg {
+    display: block;
+  }
+
+  .menu-panel {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 1;
+    display: grid;
+    min-width: 8rem;
+    padding: 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .menu-panel[hidden] {
+    display: none;
+  }
+
+  .menu-panel a,
+  .menu-panel button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 2.4rem;
+    padding: 0.35rem 0.85rem;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .menu-panel a:hover,
+  .menu-panel button:hover {
+    background: var(--hover);
+  }
+
+  #import form {
+    display: grid;
+    gap: 1rem;
+  }
+
+  #import p {
+    margin: 0;
+  }
+
+  #import label {
+    display: grid;
+  }
+
+  input[type="file"] {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background: var(--input);
+    color: var(--ink);
+    font: inherit;
+  }
+
+  input[type="file"]::file-selector-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.4rem;
+    margin-right: 0.75rem;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  input[type="file"]::file-selector-button:hover {
+    background: var(--hover);
   }
 
 </style>

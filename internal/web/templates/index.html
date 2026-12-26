@@ -6,7 +6,20 @@
 </head>
 <body>
   <main>
-    <h1>x-search-checkpoint <span class="version">{{.Version}}</span></h1>
+    <div class="header">
+      <h1>x-search-checkpoint <span class="version">{{.Version}}</span></h1>
+      <div class="menu">
+        <button type="button" id="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="menu-panel">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M4 7h16v2H4zm0 4h16v2H4zm0 4h16v2H4z"></path>
+          </svg>
+        </button>
+        <div class="menu-panel" id="menu-panel" hidden>
+          <a href="/export">Export</a>
+          <button type="button" id="import-open">Import</button>
+        </div>
+      </div>
+    </div>
     <div class="install" id="install" hidden>
       <p>Install this app?</p>
       <div class="install-actions">
@@ -80,6 +93,19 @@
     {{else}}
     <p class="empty">No conditions yet.</p>
     {{end}}
+    <dialog id="import">
+      <form method="post" action="/import" enctype="multipart/form-data" data-confirm="Replace all conditions with the imported file?" data-danger>
+        {{template "sortInput" .Order}}
+        <p>Import JSON</p>
+        <label>
+          <input type="file" name="file" accept="application/json,.json" required aria-label="Import JSON">
+        </label>
+        <div class="confirm-actions">
+          <button type="button" id="import-cancel">Cancel</button>
+          <button class="primary" type="submit">Import</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="confirm">
       <p id="confirm-message"></p>
       <div class="confirm-actions">
@@ -123,6 +149,45 @@
       });
     });
 
+    const menuButton = document.querySelector("#menu-button");
+    const menuPanel = document.querySelector("#menu-panel");
+    const importDialog = document.querySelector("#import");
+
+    function setMenuOpen(open) {
+      menuPanel.hidden = !open;
+      menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    menuButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setMenuOpen(menuPanel.hidden);
+    });
+
+    document.querySelector("#menu-panel a").addEventListener("click", () => {
+      setMenuOpen(false);
+    });
+
+    document.querySelector("#import-open").addEventListener("click", () => {
+      setMenuOpen(false);
+      importDialog.showModal();
+    });
+
+    document.querySelector("#import-cancel").addEventListener("click", () => {
+      importDialog.close();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!menuPanel.hidden && !event.target.closest(".menu")) {
+        setMenuOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !menuPanel.hidden) {
+        setMenuOpen(false);
+      }
+    });
+
     document.addEventListener("submit", (event) => {
       const form = event.target;
       const text = form.getAttribute("data-confirm");
@@ -133,6 +198,10 @@
       pending = form;
       message.textContent = text;
       accept.className = form.hasAttribute("data-danger") ? "danger" : "primary";
+      // A second modal dialog cannot sit on top of the import dialog in every browser.
+      if (importDialog.open) {
+        importDialog.close();
+      }
       dialog.showModal();
     });
 

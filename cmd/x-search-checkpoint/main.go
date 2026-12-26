@@ -12,11 +12,18 @@ import (
 
 func main() {
 	addr := getenv("LISTEN_ADDR", "127.0.0.1:8083")
-	path := getenv("DATA_PATH", "checkpoints.json")
+	dbPath := getenv("DATA_PATH", "checkpoints.db")
+	importJSONPath := getenv("IMPORT_JSON_PATH", "checkpoints.json")
+
+	st, err := store.Open(dbPath, importJSONPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer st.Close()
 
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           web.NewServer(store.New(path), time.Now).Handler(),
+		Handler:           web.NewServer(st, time.Now).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("listening on %s", addr)

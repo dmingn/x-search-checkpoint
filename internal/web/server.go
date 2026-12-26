@@ -3,7 +3,9 @@ package web
 
 import (
 	"embed"
+	"errors"
 	"html/template"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -25,6 +27,9 @@ const (
 	msgDuplicateQuery = "That query already exists."
 	msgNotFound       = "Condition not found."
 	msgNoPrevious     = "There is no previous checkpoint."
+	msgInvalidImport  = "The file is not a valid checkpoint document."
+	msgMissingImport  = "Choose a JSON file."
+	maxImportBytes    = 1 << 20
 )
 
 type Server struct {
@@ -54,6 +59,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /conditions/{id}/checkpoint", s.checkpoint)
 	mux.HandleFunc("POST /conditions/{id}/checkpoint/reset", s.reset)
 	mux.HandleFunc("POST /conditions/{id}/checkpoint/restore", s.restore)
+	mux.HandleFunc("GET /export", s.export)
+	mux.HandleFunc("POST /import", s.importJSON)
 	return http.NewCrossOriginProtection().Handler(mux)
 }
 
@@ -141,6 +148,67 @@ func (s *Server) restore(w http.ResponseWriter, r *http.Request) {
 	s.mutateAndRedirect(w, r, func(doc *checkpoint.Document) error {
 		return doc.RestorePrevious(r.PathValue("id"))
 	})
+}
+
+func (s *Server) export(w http.ResponseWriter, r *http.Request) {
+	doc, err := s.store.Load()
+	if err != nil {
+		http.Error(w, "failed to load checkpoints", http.StatusInternalServerError)
+		return
+	}
+	data, err := store.EncodeJSON(doc)
+	if err != nil {
+		http.Error(w, "failed to export checkpoints", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="checkpoints.json"`)
+	if _, err := w.Write(data); err != nil {
+		log.Printf("export: %v", err)
+	}
+}
+
+func (s *Server) importJSON(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxImportBytes)
+	if err := r.ParseMultipartForm(maxImportBytes); err != nil {
+		s.renderIndex(w, indexView{Status: http.StatusBadRequest, Error: msgInvalidImport, Order: orderOldest})
+		return
+	}
+	order := parseOrder(r.FormValue("sort"))
+
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		s.renderIndex(w, indexView{Status: http.StatusBadRequest, Error: msgMissingImport, Order: order})
+		return
+	}
+	defer file.Close()
+
+	data, err := io.ReadAll(file)
+	if err != nil {
+		s.renderIndex(w, indexView{Status: http.StatusBadRequest, Error: msgInvalidImport, Order: order})
+		return
+	}
+	doc, err := store.ParseJSON(data)
+	if err != nil {
+		s.renderIndex(w, indexView{Status: http.StatusBadRequest, Error: importErrorMessage(err), Order: order})
+		return
+	}
+	if err := s.store.Replace(doc); err != nil {
+		http.Error(w, "failed to update checkpoints", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, homePath(order), http.StatusSeeOther)
+}
+
+func importErrorMessage(err error) string {
+	switch {
+	case errors.Is(err, checkpoint.ErrEmptyQuery):
+		return msgEmptyQuery
+	case errors.Is(err, checkpoint.ErrDuplicateQuery):
+		return msgDuplicateQuery
+	default:
+		return msgInvalidImport
+	}
 }
 
 func (s *Server) mutateAndRedirect(w http.ResponseWriter, r *http.Request, fn func(*checkpoint.Document) error) {

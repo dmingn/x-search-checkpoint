@@ -1,4 +1,3 @@
-// Package store reads and writes the checkpoint document in SQLite.
 package store
 
 import (
@@ -14,14 +13,10 @@ const schemaVersion = 1
 
 var ErrInvalidDocument = errors.New("invalid document")
 
-// Store serializes access to one SQLite database.
 type Store struct {
 	db *sql.DB
 }
 
-// Open opens dbPath, creating the schema on first use. When the database is
-// new and importJSONPath names a readable document, that document is imported
-// in the same transaction that creates the schema.
 func Open(dbPath, importJSONPath string) (*Store, error) {
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -52,8 +47,6 @@ func (s *Store) Load() (checkpoint.Document, error) {
 	return load(s.db)
 }
 
-// Update applies fn to the document and writes it back. fn returning an error
-// leaves the database unchanged.
 func (s *Store) Update(fn func(*checkpoint.Document) error) error {
 	return s.withTx(func(tx *sql.Tx) error {
 		doc, err := load(tx)
@@ -67,7 +60,6 @@ func (s *Store) Update(fn func(*checkpoint.Document) error) error {
 	})
 }
 
-// Replace writes doc in place of the stored conditions.
 func (s *Store) Replace(doc checkpoint.Document) error {
 	doc = normalizeDocument(doc)
 	if err := validateDocument(doc); err != nil {

@@ -68,10 +68,6 @@
             <button class="primary" type="submit">Open and update</button>
           </form>
           <a class="button" href="{{.SearchURL}}" target="_blank" rel="noopener noreferrer">Open</a>
-          <form method="post" action="/conditions/{{.ID}}/checkpoint" data-confirm="Update the checkpoint to the current time?">
-            {{template "sortInput" $.Order}}
-            <button type="submit">Update to now</button>
-          </form>
           <form method="post" action="/conditions/{{.ID}}/checkpoint/reset" data-confirm="Clear the checkpoint?">
             {{template "sortInput" $.Order}}
             <button type="submit">Clear checkpoint</button>

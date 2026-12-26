@@ -146,7 +146,6 @@ func TestIndex_confirmsDestructiveActions(t *testing.T) {
 	// Assert
 	for _, confirm := range []string{
 		"Open the search and update the checkpoint to the current time?",
-		"Update the checkpoint to the current time?",
 		"Clear the checkpoint?",
 		"Delete this condition?",
 	} {

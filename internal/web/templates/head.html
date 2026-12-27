@@ -128,24 +128,16 @@
     font: inherit;
   }
 
-  input[type="text"],
-  .conditions textarea {
+  .editor textarea {
     width: 100%;
+    min-height: 2.4rem;
     padding: 0.55rem 0.75rem;
     border: 1px solid transparent;
+    border-radius: 0.75rem;
     background: var(--input);
     color: var(--ink);
     font: inherit;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
-
-  input[type="text"] {
-    border-radius: 9999px;
-  }
-
-  .conditions textarea {
-    min-height: 2.4rem;
-    border-radius: 0.75rem;
     field-sizing: content;
     resize: none;
     overflow-wrap: anywhere;

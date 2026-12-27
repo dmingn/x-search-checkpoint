@@ -30,7 +30,7 @@
       {{template "sortInput" .Order}}
       <label>
         <span>Query</span>
-        <input type="text" name="query" value="{{.Draft}}">
+        <textarea name="query" rows="1">{{.Draft}}</textarea>
       </label>
       <button class="icon primary" type="submit" aria-label="Add">{{template "iconAdd"}}</button>
     </form>
@@ -119,12 +119,12 @@
       event.target.form.requestSubmit();
     });
 
-    document.querySelectorAll(".conditions textarea").forEach((field) => {
+    document.querySelectorAll("textarea[name='query']").forEach((field) => {
       field.addEventListener("keydown", (event) => {
         if (event.key !== "Enter" || event.isComposing) {
           return;
         }
-        // Queries stay one line. Enter saves, matching the previous text input.
+        // Queries stay one line. Enter submits, matching the previous text input.
         event.preventDefault();
         field.form.requestSubmit();
       });

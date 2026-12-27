@@ -152,8 +152,7 @@
     white-space: pre-wrap;
   }
 
-  button,
-  .button {
+  button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -164,12 +163,10 @@
     background: transparent;
     color: var(--ink);
     font: inherit;
-    text-decoration: none;
     cursor: pointer;
   }
 
-  button.primary,
-  .button.primary {
+  button.primary {
     border-color: var(--accent);
     background: var(--accent);
     color: var(--accent-ink);
@@ -185,18 +182,15 @@
     background: var(--danger-bg);
   }
 
-  button:hover,
-  .button:hover {
+  button:hover {
     background: var(--hover);
   }
 
-  button.primary:hover,
-  .button.primary:hover {
+  button.primary:hover {
     background: var(--accent-hover);
   }
 
   button:focus-visible,
-  .button:focus-visible,
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {

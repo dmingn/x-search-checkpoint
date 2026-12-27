@@ -10,9 +10,7 @@
       <h1>x-search-checkpoint <span class="version">{{.Version}}</span></h1>
       <div class="menu">
         <button type="button" id="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="menu-panel">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-            <path fill="currentColor" d="M4 7h16v2H4zm0 4h16v2H4zm0 4h16v2H4z"></path>
-          </svg>
+          {{template "iconMenu"}}
         </button>
         <div class="menu-panel" id="menu-panel" hidden>
           <a href="/export">Export</a>
@@ -34,7 +32,7 @@
         <span>Query</span>
         <input type="text" name="query" value="{{.Draft}}">
       </label>
-      <button class="primary" type="submit">Add</button>
+      <button class="icon primary" type="submit" aria-label="Add">{{template "iconAdd"}}</button>
     </form>
     <form class="sort" method="get" action="/">
       <label>
@@ -59,20 +57,20 @@
           <label>
             <textarea name="query" rows="1" aria-label="Query">{{.Query}}</textarea>
           </label>
-          <button type="submit">Save</button>
+          <button class="icon" type="submit" aria-label="Save">{{template "iconSave"}}</button>
         </form>
         <div class="checkpoint-row">
           <p class="checkpoint{{if not .HasCheckpoint}} is-empty{{end}}">{{.Since}}</p>
-          <form method="post" action="/conditions/{{.ID}}/checkpoint/reset" data-confirm="Clear the checkpoint?">
-            {{template "sortInput" $.Order}}
-            <button type="submit">Clear checkpoint</button>
-          </form>
           {{if .HasPrevious}}
           <form method="post" action="/conditions/{{.ID}}/checkpoint/restore" data-confirm="Restore the previous checkpoint?">
             {{template "sortInput" $.Order}}
-            <button type="submit">Restore previous</button>
+            <button class="icon" type="submit" aria-label="Restore previous">{{template "iconRestore"}}</button>
           </form>
           {{end}}
+          <form method="post" action="/conditions/{{.ID}}/checkpoint/reset" data-confirm="Clear the checkpoint?">
+            {{template "sortInput" $.Order}}
+            <button class="icon" type="submit" aria-label="Clear checkpoint">{{template "iconClear"}}</button>
+          </form>
         </div>
         <div class="actions">
           <form method="post" action="/conditions/{{.ID}}/checkpoint" data-open="{{.SearchURL}}" data-confirm="Open the search and update the checkpoint to the current time?">
@@ -81,7 +79,7 @@
           </form>
           <form method="post" action="/conditions/{{.ID}}/delete" data-confirm="Delete this condition?" data-danger>
             {{template "sortInput" $.Order}}
-            <button class="danger" type="submit">Delete</button>
+            <button class="icon danger" type="submit" aria-label="Delete">{{template "iconDelete"}}</button>
           </form>
         </div>
       </li>
@@ -281,3 +279,44 @@
 </body>
 </html>
 {{define "sortInput"}}<input type="hidden" name="sort" value="{{.}}">{{end}}
+{{define "iconMenu"}}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+  <path d="M4 5h16"></path>
+  <path d="M4 12h16"></path>
+  <path d="M4 19h16"></path>
+</svg>
+{{end}}
+{{define "iconAdd"}}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+  <path d="M5 12h14"></path>
+  <path d="M12 5v14"></path>
+</svg>
+{{end}}
+{{define "iconSave"}}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+  <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path>
+  <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path>
+  <path d="M7 3v4a1 1 0 0 0 1 1h7"></path>
+</svg>
+{{end}}
+{{define "iconClear"}}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+  <path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"></path>
+  <path d="m5.082 11.09 8.828 8.828"></path>
+</svg>
+{{end}}
+{{define "iconRestore"}}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+  <path d="M3 3v5h5"></path>
+</svg>
+{{end}}
+{{define "iconDelete"}}
+<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+  <path d="M10 11v6"></path>
+  <path d="M14 11v6"></path>
+  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+  <path d="M3 6h18"></path>
+  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+</svg>
+{{end}}

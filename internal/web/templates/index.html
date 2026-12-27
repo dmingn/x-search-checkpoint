@@ -61,12 +61,8 @@
           </label>
           <button type="submit">Save</button>
         </form>
-        <p class="checkpoint{{if not .HasCheckpoint}} is-empty{{end}}">{{.Since}}</p>
-        <div class="actions">
-          <form method="post" action="/conditions/{{.ID}}/checkpoint" data-open="{{.SearchURL}}" data-confirm="Open the search and update the checkpoint to the current time?">
-            {{template "sortInput" $.Order}}
-            <button class="primary" type="submit">Open and update</button>
-          </form>
+        <div class="checkpoint-row">
+          <p class="checkpoint{{if not .HasCheckpoint}} is-empty{{end}}">{{.Since}}</p>
           <form method="post" action="/conditions/{{.ID}}/checkpoint/reset" data-confirm="Clear the checkpoint?">
             {{template "sortInput" $.Order}}
             <button type="submit">Clear checkpoint</button>
@@ -77,6 +73,12 @@
             <button type="submit">Restore previous</button>
           </form>
           {{end}}
+        </div>
+        <div class="actions">
+          <form method="post" action="/conditions/{{.ID}}/checkpoint" data-open="{{.SearchURL}}" data-confirm="Open the search and update the checkpoint to the current time?">
+            {{template "sortInput" $.Order}}
+            <button class="primary" type="submit">Open and update</button>
+          </form>
           <form method="post" action="/conditions/{{.ID}}/delete" data-confirm="Delete this condition?" data-danger>
             {{template "sortInput" $.Order}}
             <button class="danger" type="submit">Delete</button>

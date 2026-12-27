@@ -156,7 +156,7 @@ func TestIndex_confirmsDestructiveActions(t *testing.T) {
 	if strings.Contains(body, "confirm(") || !strings.Contains(body, "<dialog") {
 		t.Fatalf("confirmation is not in the page: %s", body)
 	}
-	if strings.Contains(body, "Restore the previous checkpoint?") || strings.Contains(body, ">Restore previous<") {
+	if strings.Contains(body, "Restore the previous checkpoint?") || strings.Contains(body, `aria-label="Restore previous"`) {
 		t.Fatalf("restore shown without previous: %s", body)
 	}
 }
@@ -288,7 +288,7 @@ func TestCheckpoint_hidesRestoreAfterFirstUpdate(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("status %d", res.StatusCode)
 	}
-	if strings.Contains(body, ">Restore previous<") {
+	if strings.Contains(body, `aria-label="Restore previous"`) {
 		t.Fatalf("restore shown after first update: %s", body)
 	}
 }
@@ -308,7 +308,7 @@ func TestCheckpoint_offersRestorePrevious(t *testing.T) {
 		t.Fatalf("status %d", res.StatusCode)
 	}
 	want := `action="/conditions/a/checkpoint/restore" data-confirm="Restore the previous checkpoint?"`
-	if !strings.Contains(body, want) || !strings.Contains(body, ">Restore previous<") {
+	if !strings.Contains(body, want) || !strings.Contains(body, `aria-label="Restore previous"`) {
 		t.Fatalf("body: %s", body)
 	}
 }

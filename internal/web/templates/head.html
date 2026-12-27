@@ -215,8 +215,20 @@
 
   .conditions .editor { margin-bottom: 0.75rem; }
 
+  .checkpoint-row,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .checkpoint-row {
+    align-items: center;
+    margin-top: 0.3rem;
+  }
+
   .checkpoint {
-    margin: 0.3rem 0 0;
+    margin: 0;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
@@ -224,12 +236,11 @@
   .checkpoint.is-empty { font-style: italic; }
 
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    justify-content: space-between;
     margin-top: 0.9rem;
   }
 
+  .checkpoint-row form,
   .actions form { margin: 0; }
 
   dialog {
